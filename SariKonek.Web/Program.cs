@@ -1,4 +1,12 @@
+using Microsoft.EntityFrameworkCore;
+using SariKonek.Web.Data;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Database — register ApplicationDbContext before builder.Build().
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("Default")));
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
