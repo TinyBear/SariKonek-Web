@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SariKonek</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="auth-page">
+    <main class="auth-shell">
+        <div class="auth-decoration auth-decoration-top" aria-hidden="true"></div>
+        <div class="auth-decoration auth-decoration-bottom" aria-hidden="true"></div>
+
+        <section class="auth-card" aria-label="SariKonek account access">
+            <a class="auth-brand" asp-controller="Home" asp-action="Index">
+                SariKonek
+            </a>
+            <p class="auth-tagline">Connects Customer and Sari-Sari Store</p>
+
+            @RenderBody()
+        </section>
+    </main>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/auth.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
