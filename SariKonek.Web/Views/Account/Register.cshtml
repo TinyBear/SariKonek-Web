@@ -1,0 +1,158 @@
+@model SariKonek.Web.ViewModels.Account.RegisterViewModel
+
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Create Account";
+}
+
+<div class="auth-heading register-heading">
+    <h1>Create Account</h1>
+    <p>Join SariKonek today.</p>
+</div>
+
+<form asp-controller="Account"
+      asp-action="Register"
+      method="post"
+      asp-antiforgery="false"
+      class="auth-form"
+      id="registerForm">
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="ModelOnly"
+         class="validation-summary"
+         role="alert"></div>
+
+    <fieldset class="account-type-fieldset">
+        <legend class="visually-hidden">Choose account type</legend>
+
+        <label class="account-type-card">
+            <input asp-for="AccountType"
+                   type="radio"
+                   value="Customer"
+                   data-account-type />
+            <span class="account-type-icon" aria-hidden="true">♙</span>
+            <span class="account-type-label">Customer</span>
+        </label>
+
+        <label class="account-type-card">
+            <input asp-for="AccountType"
+                   type="radio"
+                   value="StoreOwner"
+                   data-account-type />
+            <span class="account-type-icon" aria-hidden="true">▤</span>
+            <span class="account-type-label">Store</span>
+        </label>
+    </fieldset>
+    <span asp-validation-for="AccountType" class="field-validation"></span>
+
+    <div class="auth-field">
+        <label asp-for="FirstName"></label>
+        <div class="input-shell">
+            <span class="field-icon" aria-hidden="true">♙</span>
+            <input asp-for="FirstName"
+                   autocomplete="given-name"
+                   placeholder="First Name" />
+        </div>
+        <span asp-validation-for="FirstName" class="field-validation"></span>
+    </div>
+
+    <div class="auth-field">
+        <label asp-for="LastName"></label>
+        <div class="input-shell">
+            <span class="field-icon" aria-hidden="true">♙</span>
+            <input asp-for="LastName"
+                   autocomplete="family-name"
+                   placeholder="Last Name" />
+        </div>
+        <span asp-validation-for="LastName" class="field-validation"></span>
+    </div>
+
+    <div id="storeFields"
+         class="store-fields"
+         hidden>
+        <div class="auth-field">
+            <label asp-for="StoreName"></label>
+            <div class="input-shell">
+                <span class="field-icon" aria-hidden="true">▤</span>
+                <input asp-for="StoreName"
+                       autocomplete="organization"
+                       placeholder="Store Name"
+                       data-store-required />
+            </div>
+            <span asp-validation-for="StoreName" class="field-validation"></span>
+        </div>
+
+        <div class="auth-field">
+            <label asp-for="StoreAddress"></label>
+            <div class="input-shell">
+                <span class="field-icon" aria-hidden="true">⌖</span>
+                <input asp-for="StoreAddress"
+                       autocomplete="street-address"
+                       placeholder="Store Address"
+                       data-store-required />
+            </div>
+            <span asp-validation-for="StoreAddress" class="field-validation"></span>
+        </div>
+    </div>
+
+    <div class="auth-field">
+        <label asp-for="Password"></label>
+        <div class="input-shell">
+            <span class="field-icon" aria-hidden="true">♙</span>
+            <input asp-for="Password"
+                   autocomplete="new-password"
+                   placeholder="Password"
+                   data-password-input />
+            <button type="button"
+                    class="password-toggle"
+                    data-password-toggle
+                    aria-label="Show password"
+                    aria-pressed="false">
+                <span aria-hidden="true">◉</span>
+            </button>
+        </div>
+        <span asp-validation-for="Password" class="field-validation"></span>
+    </div>
+
+    <div class="auth-field">
+        <label asp-for="ConfirmPassword"></label>
+        <div class="input-shell">
+            <span class="field-icon" aria-hidden="true">♙</span>
+            <input asp-for="ConfirmPassword"
+                   autocomplete="new-password"
+                   placeholder="Confirm Password"
+                   data-password-input />
+            <button type="button"
+                    class="password-toggle"
+                    data-password-toggle
+                    aria-label="Show password"
+                    aria-pressed="false">
+                <span aria-hidden="true">◉</span>
+            </button>
+        </div>
+        <span asp-validation-for="ConfirmPassword" class="field-validation"></span>
+    </div>
+
+    <div class="auth-field">
+        <label asp-for="Email"></label>
+        <div class="input-shell">
+            <span class="field-icon" aria-hidden="true">✉</span>
+            <input asp-for="Email"
+                   type="email"
+                   autocomplete="email"
+                   placeholder="Email Address" />
+        </div>
+        <span asp-validation-for="Email" class="field-validation"></span>
+    </div>
+
+    <button type="submit" class="auth-primary-button">Create Account</button>
+</form>
+
+<div class="auth-switch">
+    Have an account?
+    <a asp-controller="Account" asp-action="Login">Sign In Now</a>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

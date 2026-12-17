@@ -1,0 +1,72 @@
+@model SariKonek.Web.ViewModels.Account.LoginViewModel
+
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Login";
+}
+
+<div class="auth-heading">
+    <h1>Welcome Back</h1>
+    <p>Sign in to continue to SariKonek.</p>
+</div>
+
+<form asp-controller="Account"
+      asp-action="Login"
+      method="post"
+      asp-antiforgery="false"
+      class="auth-form">
+    @Html.AntiForgeryToken()
+    <input asp-for="ReturnUrl" type="hidden" />
+
+    <div asp-validation-summary="ModelOnly"
+         class="validation-summary"
+         role="alert"></div>
+
+    <div class="auth-field">
+        <label asp-for="Email"></label>
+        <div class="input-shell">
+            <span class="field-icon" aria-hidden="true">✉</span>
+            <input asp-for="Email"
+                   type="email"
+                   autocomplete="email"
+                   placeholder="Email Address" />
+        </div>
+        <span asp-validation-for="Email" class="field-validation"></span>
+    </div>
+
+    <div class="auth-field">
+        <label asp-for="Password"></label>
+        <div class="input-shell">
+            <span class="field-icon" aria-hidden="true">♙</span>
+            <input asp-for="Password"
+                   type="password"
+                   autocomplete="current-password"
+                   placeholder="Password"
+                   data-password-input />
+            <button type="button"
+                    class="password-toggle"
+                    data-password-toggle
+                    aria-label="Show password"
+                    aria-pressed="false">
+                <span aria-hidden="true">◉</span>
+            </button>
+        </div>
+        <span asp-validation-for="Password" class="field-validation"></span>
+    </div>
+
+    <label class="remember-row">
+        <input asp-for="RememberMe" />
+        <span>Remember me</span>
+    </label>
+
+    <button type="submit" class="auth-primary-button">Sign In</button>
+</form>
+
+<div class="auth-switch">
+    Don't have an account?
+    <a asp-controller="Account" asp-action="Register">Sign Up</a>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
