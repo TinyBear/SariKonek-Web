@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SariKonek.Tests/SariKonek.Tests.csproj" />
+  <Project Path="SariKonek.Web/SariKonek.Web.csproj" />
+</Solution>
