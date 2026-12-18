@@ -142,6 +142,57 @@ public sealed class CartController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateQuantity(Guid productId, int quantity, CancellationToken cancellationToken)
+    {
+        if (quantity < 1)
+        {
+            TempData["Error"] = "Quantity must be at least 1.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var state = CartSession.Get(HttpContext.Session);
+        if (state is null || !state.Quantities.ContainsKey(productId))
+        {
+            TempData["Error"] = "Item not found in cart.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var product = await _db.Products
+            .AsNoTracking()
+            .Where(item =>
+                item.Id == productId &&
+                item.StoreId == state.StoreId &&
+                item.Store != null &&
+                item.Store.IsActive)
+            .Select(item => new
+            {
+                item.Id,
+                item.StockQuantity
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (product is null)
+        {
+            TempData["Error"] = "This product is no longer available.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (quantity > product.StockQuantity)
+        {
+            TempData["Error"] =
+                $"Only {product.StockQuantity} unit(s) are currently available.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        state.Quantities[productId] = quantity;
+        CartSession.Set(HttpContext.Session, state);
+
+        TempData["Success"] = "Cart quantity updated.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Checkout(CancellationToken cancellationToken)
     {
         var state = CartSession.Get(HttpContext.Session);

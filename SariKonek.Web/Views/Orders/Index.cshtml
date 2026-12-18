@@ -1,38 +1,29 @@
-@model List<OrderHistoryItemViewModel>
-
+@model IReadOnlyList<SariKonek.Web.ViewModels.Orders.OrderHistoryItemViewModel>
 @{
-    ViewData["Title"] = "My Orders";
+    ViewData["Title"] = "My orders";
 }
-
-<h2>My Orders</h2>
-
-@if (Model is null || Model.Count == 0)
+<div class="mb-4"><div class="sk-eyebrow">Customer workspace</div><h1 class="sk-page-title">My orders</h1><p class="sk-page-subtitle">Track current orders and revisit your previous purchases.</p></div>
+@if (Model.Count == 0)
 {
-    <div class="alert alert-info">You have no orders.</div>
+    <div class="sk-empty"><h2>No orders yet</h2><p>Your placed orders will appear here.</p><a class="btn sk-button-primary" asp-controller="Stores" asp-action="Index">Explore stores</a></div>
 }
 else
 {
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Store</th>
-                <th>Date</th>
-                <th>Status</th>
-                <th>Total</th>
-                <th>Items</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var order in Model)
-            {
-                <tr>
-                    <td>@order.StoreName</td>
-                    <td>@order.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
-                    <td>@order.Status</td>
-                    <td>@order.TotalAmount.ToString("C")</td>
-                    <td>@order.ItemCount</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="sk-card sk-card-body">
+        @foreach (var order in Model)
+        {
+            <div class="sk-order-item">
+                <div>
+                    <div class="fw-bold">@order.StoreName</div>
+                    <div class="small sk-muted">Order @(order.Id.ToString("N")[..8].ToUpperInvariant()) · @order.CreatedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")</div>
+                    <div class="small sk-muted">@order.ItemCount item(s)</div>
+                </div>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <span class="sk-pill">@order.Status</span>
+                    <strong>₱@order.TotalAmount.ToString("N2")</strong>
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@order.Id">View details</a>
+                </div>
+            </div>
+        }
+    </div>
 }

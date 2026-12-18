@@ -1,80 +1,145 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var isOwner = User.IsInRole("StoreOwner");
+    var isCustomer = User.IsInRole("Customer");
+    var displayName = User.Identity?.Name ?? "Account";
+    var pageTitle = ViewData["Title"] as string ?? "SariKonek";
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - SariKonek.Web</title>
-    <script type="importmap"></script>
+    <meta name="theme-color" content="#f4773b" />
+    <title>@pageTitle | SariKonek</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/SariKonek.Web.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">SariKonek.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+<body class="sk-body">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="sk-header">
+        <nav class="navbar navbar-expand-lg sk-navbar" aria-label="Main navigation">
+            <div class="container sk-container">
+                @if (User.IsInRole("StoreOwner"))
+{
+    <a class="navbar-brand sk-brand"
+       asp-controller="Home"
+       asp-action="StoreOwnerAccess">
+        <span class="sk-brand-mark" aria-hidden="true">S</span>
+        <span>SariKonek</span>
+    </a>
+}
+else
+{
+    <a class="navbar-brand sk-brand" asp-controller="Home" asp-action="Index">
+        <span class="sk-brand-mark" aria-hidden="true">S</span>
+        <span>SariKonek</span>
+    </a>
+}
+
+                <button class="navbar-toggler sk-toggler" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#mainNavigation"
+                        aria-controls="mainNavigation" aria-expanded="false"
+                        aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+
+                <div class="collapse navbar-collapse" id="mainNavigation">
+                    <ul class="navbar-nav me-auto ms-lg-4 gap-lg-2">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            @if (isOwner)
+                            {
+                                <a class="nav-link" asp-controller="Home" asp-action="StoreOwnerAccess">
+                                    Home
+                                </a>
+                            }
+                            else
+                            {
+                                <a class="nav-link" asp-controller="Home" asp-action="Index">
+                                    Home
+                                </a>
+                            }
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        @if (User.Identity?.IsAuthenticated == true)
+
+                        @if (User.IsInRole("StoreOwner"))
                         {
                             <li class="nav-item">
-                                <span class="nav-link text-dark">
-                                    Hello, @User.Identity.Name
-                                </span>
-                            </li>
-                            <li class="nav-item">
-                                <form asp-controller="Account"
-                                      asp-action="Logout"
-                                      method="post"
-                                      asp-antiforgery="false"
-                                      class="d-inline">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="nav-link btn btn-link text-dark">
-                                        Sign Out
-                                    </button>
-                                </form>
+                                <a class="nav-link"
+                                   asp-controller="Home"
+                                   asp-action="StoreOwnerAccess">
+                                    Dashboard
+                                </a>
                             </li>
                         }
-                        else
+
+                        @if (isCustomer)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Account"
-                                   asp-action="Login">Sign In</a>
+                                <a class="nav-link" asp-controller="Stores" asp-action="Index">Find stores</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Account"
-                                   asp-action="Register">Create Account</a>
+                                <a class="nav-link" asp-controller="Cart" asp-action="Index">My cart</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Orders" asp-action="Index">My orders</a>
+                            </li>
+                        }
+
+                        @if (isOwner)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Stores" asp-action="Mine">My store</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Products" asp-action="Index">Inventory</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Orders" asp-action="Incoming">Incoming orders</a>
                             </li>
                         }
                     </ul>
+
+                    <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 py-3 py-lg-0">
+                        @if (isSignedIn)
+                        {
+                            <a class="sk-account-link" asp-controller="Account" asp-action="Profile">
+                                <span class="sk-avatar" aria-hidden="true">
+                                    @(displayName.Length > 0 ? displayName[..1].ToUpperInvariant() : "A")
+                                </span>
+                                <span class="small fw-semibold">@displayName</span>
+                            </a>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Sign out</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="btn btn-link sk-login-link" asp-controller="Account" asp-action="Login">Sign in</a>
+                            <a class="btn sk-button-primary btn-sm px-3" asp-controller="Account" asp-action="Register">Create account</a>
+                        }
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - SariKonek.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <main id="main-content" class="sk-main">
+        <div class="container sk-container py-4 py-lg-5">
+            <partial name="_FeedbackMessages" />
+            @RenderBody()
+        </div>
+    </main>
+
+    <footer class="sk-footer">
+        <div class="container sk-container d-flex flex-column flex-md-row justify-content-between gap-2">
+            <span class="fw-semibold">SariKonek</span>
+            <span>Connecting customers with neighborhood sari-sari stores.</span>
+            <a asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

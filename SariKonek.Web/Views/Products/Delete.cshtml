@@ -1,0 +1,15 @@
+@model SariKonek.Web.ViewModels.Products.ProductCatalogItemViewModel
+@{
+    ViewData["Title"] = "Delete product";
+}
+<div class="mb-4"><div class="sk-eyebrow">Inventory</div><h1 class="sk-page-title">Delete product</h1></div>
+<div class="sk-card sk-card-body" style="max-width:680px">
+    <div class="alert alert-warning" role="alert">You are about to remove this product from your store inventory.</div>
+    <h2 class="h4 fw-bold">@Model.Name</h2>
+    <p class="sk-muted mb-1">Price: ₱@Model.Price.ToString("N2")</p>
+    <p class="sk-muted">Current stock: @Model.StockQuantity</p>
+    <form asp-controller="Products" asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" class="btn btn-danger">Confirm delete</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Keep product</a>
+    </form>
+</div>

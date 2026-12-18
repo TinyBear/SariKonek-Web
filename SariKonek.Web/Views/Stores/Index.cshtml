@@ -1,31 +1,42 @@
-@model List<StoreListItemViewModel>
-
+@model IReadOnlyList<SariKonek.Web.ViewModels.Stores.StoreListItemViewModel>
 @{
-    ViewData["Title"] = "Stores";
+    ViewData["Title"] = "Find a store";
 }
+<div class="mb-4">
+    <div class="sk-eyebrow">Discover your neighborhood</div>
+    <h1 class="sk-page-title">Sari-sari stores</h1>
+    <p class="sk-page-subtitle">Choose a store to see its product catalog and available stock.</p>
+</div>
 
-<h2>Available Stores</h2>
-
-@if (Model is null || Model.Count == 0)
+@if (Model.Count == 0)
 {
-    <div class="alert alert-info">No stores are currently available.</div>
+    <div class="sk-empty">
+        <h2>No active stores yet</h2>
+        <p class="mb-0">Please check again later.</p>
+    </div>
 }
 else
 {
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    <div class="row g-4">
         @foreach (var store in Model)
         {
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">@store.StoreName</h5>
-                        <p class="card-text">
-                            <strong>Address:</strong> @store.Address<br />
-                            <strong>Products:</strong> @store.ProductCount
-                        </p>
-                        <a asp-controller="Stores" asp-action="Details" asp-route-id="@store.Id" class="btn btn-primary">View Catalog</a>
+            <div class="col-md-6 col-xl-4">
+                <article class="sk-card sk-card-body">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="sk-store-mark" aria-hidden="true">
+                            @(store.StoreName.Length > 0 ? store.StoreName[..1].ToUpperInvariant() : "S")
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="h5 fw-bold mb-1">@store.StoreName</h2>
+                            <p class="small sk-muted mb-2">@store.Address</p>
+                            <span class="sk-pill sk-pill-success">Active</span>
+                        </div>
                     </div>
-                </div>
+                    <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                        <span class="small sk-muted">@store.ProductCount product(s)</span>
+                        <a class="btn sk-button-primary btn-sm" asp-controller="Stores" asp-action="Details" asp-route-id="@store.Id">View store</a>
+                    </div>
+                </article>
             </div>
         }
     </div>

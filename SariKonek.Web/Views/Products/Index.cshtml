@@ -1,0 +1,37 @@
+@model IReadOnlyList<SariKonek.Web.ViewModels.Products.ProductCatalogItemViewModel>
+@{
+    ViewData["Title"] = "Inventory";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div><div class="sk-eyebrow">Owner workspace</div><h1 class="sk-page-title">Inventory</h1><p class="sk-page-subtitle">Manage product names, prices, and available quantities.</p></div>
+    <a class="btn sk-button-primary" asp-controller="Products" asp-action="Create">Add product</a>
+</div>
+@if (Model.Count == 0)
+{
+    <div class="sk-empty"><h2>Your inventory is empty</h2><p>Add your first product to make it available in your store catalog.</p><a class="btn sk-button-primary" asp-action="Create">Add first product</a></div>
+}
+else
+{
+    <div class="sk-card sk-card-body">
+        <div class="table-responsive">
+            <table class="table sk-table">
+                <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                @foreach (var product in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@product.Name</td>
+                        <td>₱@product.Price.ToString("N2")</td>
+                        <td>@product.StockQuantity</td>
+                        <td>@if (product.IsAvailable) { <span class="sk-pill sk-pill-success">Available</span> } else { <span class="sk-pill sk-pill-danger">Out of stock</span> }</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@product.Id">Edit</a>
+                            <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@product.Id">Delete</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

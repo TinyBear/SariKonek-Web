@@ -1,0 +1,47 @@
+@model IReadOnlyList<SariKonek.Web.ViewModels.Products.ProductCatalogItemViewModel>
+@{
+    ViewData["Title"] = "Product catalog";
+    var storeId = (Guid)ViewBag.StoreId;
+    var search = ViewBag.Search as string ?? "";
+}
+<div class="mb-4">
+    <div class="sk-eyebrow">Browse products</div>
+    <h1 class="sk-page-title">Product catalog</h1>
+</div>
+<form asp-controller="Products" asp-action="Catalog" method="get" class="sk-search mb-4">
+    <input type="hidden" name="storeId" value="@storeId" />
+    <div class="input-group">
+        <input class="form-control" type="search" name="search" value="@search" placeholder="Search products" aria-label="Search products" />
+        <button class="btn sk-button-primary" type="submit">Search</button>
+    </div>
+</form>
+@if (Model.Count == 0)
+{
+    <div class="sk-empty"><h2>No matching products</h2><p class="mb-0">Try another search term.</p></div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var product in Model)
+        {
+            <div class="col-6 col-md-4 col-xl-3">
+                <article class="sk-card sk-card-body">
+                    <div class="sk-product-mark mb-3" aria-hidden="true">@(product.Name.Length > 0 ? product.Name[..1].ToUpperInvariant() : "P")</div>
+                    <h2 class="h6 fw-bold">@product.Name</h2>
+                    <div class="fs-5 fw-bold">₱@product.Price.ToString("N2")</div>
+                    <p class="small sk-muted mb-3">@(product.IsAvailable ? $"{product.StockQuantity} available" : "Out of stock")</p>
+                    @if (product.IsAvailable)
+                    {
+                        <form asp-controller="Cart" asp-action="Add" method="post">
+                            <input type="hidden" name="ProductId" value="@product.Id" />
+                            <input type="hidden" name="Quantity" value="1" />
+                            <input type="hidden" name="storeId" value="@storeId" />
+                            <button type="submit" class="btn sk-button-primary btn-sm w-100">Add to cart</button>
+                        </form>
+                    }
+                    else { <button class="btn btn-outline-secondary btn-sm w-100" disabled>Unavailable</button> }
+                </article>
+            </div>
+        }
+    </div>
+}
