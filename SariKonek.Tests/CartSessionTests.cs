@@ -51,6 +51,32 @@ public sealed class CartSessionTests
         Assert.That(session.GetString("SariKonek.Cart"), Is.Null);
     }
 
+    [Test]
+    public void Get_WithNoStoredValue_ReturnsNull()
+    {
+        var session = new TestSession();
+
+        var result = CartSession.Get(session);
+
+        Assert.That(result, Is.Null);
+    }
+
+    [Test]
+    public void Get_AfterRemove_ReturnsNull()
+    {
+        var session = new TestSession();
+        var state = new CartSession.CartState(
+            Guid.NewGuid(),
+            new Dictionary<Guid, int> { [Guid.NewGuid()] = 1 });
+
+        CartSession.Set(session, state);
+        session.Remove("SariKonek.Cart");
+
+        var result = CartSession.Get(session);
+
+        Assert.That(result, Is.Null);
+    }
+
     private sealed class TestSession : ISession
     {
         private readonly Dictionary<string, byte[]> _store = new();
