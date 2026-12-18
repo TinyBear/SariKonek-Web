@@ -1,0 +1,38 @@
+@model List<OrderHistoryItemViewModel>
+
+@{
+    ViewData["Title"] = "My Orders";
+}
+
+<h2>My Orders</h2>
+
+@if (Model is null || Model.Count == 0)
+{
+    <div class="alert alert-info">You have no orders.</div>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Store</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Total</th>
+                <th>Items</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var order in Model)
+            {
+                <tr>
+                    <td>@order.StoreName</td>
+                    <td>@order.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@order.Status</td>
+                    <td>@order.TotalAmount.ToString("C")</td>
+                    <td>@order.ItemCount</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

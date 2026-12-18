@@ -1,0 +1,47 @@
+@model OrderDetailsViewModel
+
+@{
+    ViewData["Title"] = $"Order #{Model.Id}";
+}
+
+<h2>Order #@Model.Id</h2>
+
+<div class="card">
+    <div class="card-body">
+        <p><strong>Store:</strong> @Model.StoreName</p>
+        <p><strong>Date:</strong> @Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</p>
+        <p><strong>Status:</strong> @Model.Status</p>
+        <p><strong>Total:</strong> @Model.TotalAmount.ToString("C")</p>
+    </div>
+</div>
+
+<h3 class="mt-4">Items</h3>
+
+@if (Model.Items is null || Model.Items.Count == 0)
+{
+    <div class="alert alert-info">This order has no items.</div>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@item.ProductName</td>
+                    <td>@item.Quantity</td>
+                    <td>@item.UnitPrice.ToString("C")</td>
+                    <td>@item.LineTotal.ToString("C")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -1,0 +1,44 @@
+@model OwnerDashboardViewModel
+
+@{
+    ViewData["Title"] = "Store Owner Dashboard";
+}
+
+<h2>Store Owner Dashboard</h2>
+
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title">@Model.StoreName</h5>
+        <p class="card-text">
+            <strong>Address:</strong> @Model.Address<br />
+            <strong>QR Code Identifier:</strong> @Model.QrCodeIdentifier
+        </p>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-md-4">
+        <div class="card text-center bg-primary text-white">
+            <div class="card-body">
+                <h5 class="card-title">Products</h5>
+                <p class="display-4">@Model.ProductCount</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center bg-info text-white">
+            <div class="card-body">
+                <h5 class="card-title">Pending Orders</h5>
+                <p class="display-4">@Model.PendingOrderCount</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center bg-success text-white">
+            <div class="card-body">
+                <h5 class="card-title">Completed Orders</h5>
+                <p class="display-4">@Model.CompletedOrderCount</p>
+            </div>
+        </div>
+    </div>
+</div>

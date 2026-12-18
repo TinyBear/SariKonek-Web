@@ -1,0 +1,74 @@
+@model OrderDetailsViewModel
+
+@{
+    ViewData["Title"] = $"Manage Order #{Model.Id}";
+}
+
+<h2>Manage Order #@Model.Id</h2>
+
+<div class="card">
+    <div class="card-body">
+        <p><strong>Store:</strong> @Model.StoreName</p>
+        <p><strong>Date:</strong> @Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</p>
+        <p><strong>Status:</strong> @Model.Status</p>
+        <p><strong>Total:</strong> @Model.TotalAmount.ToString("C")</p>
+    </div>
+</div>
+
+<h3 class="mt-4">Items</h3>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Product</th>
+            <th>Quantity</th>
+            <th>Unit Price</th>
+            <th>Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.Items)
+        {
+            <tr>
+                <td>@item.ProductName</td>
+                <td>@item.Quantity</td>
+                <td>@item.UnitPrice.ToString("C")</td>
+                <td>@item.LineTotal.ToString("C")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h3 class="mt-4">Update Status</h3>
+
+<form asp-controller="Orders"
+      asp-action="UpdateStatus"
+      method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="OrderId" value="@Model.Id" />
+    
+    <div class="mb-3">
+        <label class="form-label">New Status</label>
+        <select name="Status" class="form-select">
+            @foreach (var status in Enum.GetValues<OrderStatus>())
+            {
+                if (Model.Status == status)
+                {
+                    <option value="@status" selected>@status</option>
+                }
+                else
+                {
+                    <option value="@status">@status</option>
+                }
+            }
+        </select>
+        <span asp-validation-for="Status" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Update Status</button>
+    <a asp-controller="Orders" asp-action="Incoming" class="btn btn-outline-secondary ms-2">Back</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
