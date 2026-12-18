@@ -124,6 +124,15 @@ public sealed class OrderService : IOrderService
                     "One or more products do not exist in the selected store.");
             }
 
+            // Archived products must not be included in new orders.
+            if (products.Any(product => product.IsArchived))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+
+                return ServiceResult<Guid>.Failure(
+                    "One or more products are no longer available.");
+            }
+
             foreach (var product in products)
             {
                 var requestedQuantity =

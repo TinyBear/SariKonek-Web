@@ -51,6 +51,12 @@ else
                                 <div class="fw-bold">
                                     @item.ProductName
                                 </div>
+                                @if (item.Quantity > item.AvailableStock)
+                                {
+                                    <div class="small text-danger mt-1">
+                                        Only @item.AvailableStock unit(s) remain. Update this quantity before checkout.
+                                    </div>
+                                }
 
                                 <div class="small sk-muted">
                                     ₱@item.UnitPrice.ToString("N2") each
@@ -125,15 +131,26 @@ else
                     when the order is placed.
                 </div>
 
-                <form asp-controller="Cart"
-                      asp-action="Checkout"
-                      method="post">
+                @if (Model.CanCheckout)
+{
+    <form asp-controller="Cart"
+          asp-action="Checkout"
+          method="post">
 
-                    <button type="submit"
-                            class="btn sk-button-primary w-100">
-                        Place order
-                    </button>
-                </form>
+        <button type="submit"
+                class="btn sk-button-primary w-100">
+            Place order
+        </button>
+    </form>
+}
+else
+{
+    <button type="button"
+            class="btn sk-button-primary w-100"
+            disabled>
+        Update quantities to continue
+    </button>
+}
 
                 <a class="btn btn-outline-secondary w-100 mt-2"
                    asp-controller="Stores"

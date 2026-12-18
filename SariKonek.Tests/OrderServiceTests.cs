@@ -202,7 +202,85 @@ public sealed class OrderServiceTests
         Assert.That(await _dbContext.Orders.CountAsync(), Is.Zero);
     }
 
-    private static ApplicationUser CreateCustomer()
+    [TestCase(0)]
+[TestCase(-1)]
+public async Task PlaceOrderAsync_WithNonPositiveQuantity_ReturnsFailure(int quantity)
+{
+    var service = new OrderService(_dbContext);
+
+    var result = await service.PlaceOrderAsync(
+        Guid.NewGuid(),
+        Guid.NewGuid(),
+        new[] { new OrderLineRequest(Guid.NewGuid(), quantity) });
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(result.Error, Does.Contain("quantity"));
+    Assert.That(await _dbContext.Orders.CountAsync(), Is.Zero);
+}
+
+[Test]
+public async Task PlaceOrderAsync_WithInactiveStore_ReturnsFailureAndDoesNotCreateOrder()
+{
+    var customer = CreateCustomer();
+    var store = CreateStore(customer);
+
+    // Simulate a store that has been deactivated.
+    store.IsActive = false;
+
+    var product = CreateProduct(store, price: 15.00m, stock: 5);
+
+    await _dbContext.Users.AddAsync(customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+    var result = await service.PlaceOrderAsync(
+        customer.Id,
+        store.Id,
+        new[] { new OrderLineRequest(product.Id, 1) });
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(result.Error, Does.Contain("inactive"));
+    Assert.That(await _dbContext.Orders.CountAsync(), Is.Zero);
+
+    var unchangedProduct = await _dbContext.Products
+        .SingleAsync(candidate => candidate.Id == product.Id);
+    Assert.That(unchangedProduct.StockQuantity, Is.EqualTo(5));
+}
+
+[Test]
+public async Task PlaceOrderAsync_UsesCurrentDatabasePrice()
+{
+    var customer = CreateCustomer();
+    var store = CreateStore(customer);
+    var product = CreateProduct(store, price: 10.00m, stock: 5);
+
+    await _dbContext.Users.AddAsync(customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.SaveChangesAsync();
+
+    product.Price = 12.50m;
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+    var result = await service.PlaceOrderAsync(
+        customer.Id,
+        store.Id,
+        new[] { new OrderLineRequest(product.Id, 2) });
+
+    Assert.That(result.Succeeded, Is.True);
+
+    var order = await _dbContext.Orders
+        .Include(candidate => candidate.Items)
+        .SingleAsync();
+
+    Assert.That(order.TotalAmount, Is.EqualTo(25.00m));
+    Assert.That(order.Items.Single().UnitPrice, Is.EqualTo(12.50m));
+}
+
+private static ApplicationUser CreateCustomer()
     {
         var email = $"customer-{Guid.NewGuid():N}@example.test";
 
@@ -230,18 +308,49 @@ public sealed class OrderServiceTests
         };
     }
 
-    private static Product CreateProduct(
-        Store store,
-        decimal price,
-        int stock)
+    [Test]
+public async Task PlaceOrderAsync_WithArchivedProduct_ReturnsFailureAndDoesNotCreateOrder()
+{
+    var customer = CreateCustomer();
+    var store = CreateStore(customer);
+    var product = CreateProduct(store, price: 15.00m, stock: 5);
+
+    product.IsArchived = true;
+
+    await _dbContext.Users.AddAsync(customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+
+    var result = await service.PlaceOrderAsync(
+        customer.Id,
+        store.Id,
+        new[] { new OrderLineRequest(product.Id, 1) });
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(await _dbContext.Orders.CountAsync(), Is.Zero);
+
+    var unchangedProduct = await _dbContext.Products
+        .SingleAsync(p => p.Id == product.Id);
+
+    Assert.That(unchangedProduct.StockQuantity, Is.EqualTo(5));
+    Assert.That(unchangedProduct.IsArchived, Is.True);
+}
+
+private static Product CreateProduct(
+    Store store,
+    decimal price,
+    int stock)
+{
+    return new Product
     {
-        return new Product
-        {
-            Id = Guid.NewGuid(),
-            StoreId = store.Id,
-            Name = "Test Product",
-            Price = price,
-            StockQuantity = stock
-        };
-    }
+        Id = Guid.NewGuid(),
+        StoreId = store.Id,
+        Name = "Test Product",
+        Price = price,
+        StockQuantity = stock
+    };
+}
 }

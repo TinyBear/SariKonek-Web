@@ -34,10 +34,27 @@ public sealed class CartController : Controller
         if (state is null || state.Quantities.Count == 0)
             return View(new CartViewModel());
 
+        var storeIsActive = await _db.Stores
+            .AsNoTracking()
+            .AnyAsync(
+                store => store.Id == state.StoreId && store.IsActive,
+                cancellationToken);
+
+        if (!storeIsActive)
+        {
+            CartSession.Clear(HttpContext.Session);
+            TempData["Error"] =
+                "The store associated with your cart is no longer available. Your cart has been cleared.";
+            return View(new CartViewModel());
+        }
+
+        var requestedProductIds = state.Quantities.Keys.ToArray();
+
         var productsFromDatabase = await _db.Products
             .AsNoTracking()
-            .Where(product => product.StoreId == state.StoreId &&
-                              state.Quantities.Keys.Contains(product.Id))
+            .Where(product =>
+                product.StoreId == state.StoreId &&
+                requestedProductIds.Contains(product.Id))
             .Select(product => new
             {
                 product.Id,
@@ -47,9 +64,31 @@ public sealed class CartController : Controller
             })
             .ToListAsync(cancellationToken);
 
-        // Resolve session dictionary quantities after EF Core has materialized
-        // the database rows; the dictionary indexer cannot be translated to SQL.
-        var products = productsFromDatabase
+        var existingProductIds = productsFromDatabase
+            .Select(product => product.Id)
+            .ToHashSet();
+
+        var removedProductIds = state.Quantities.Keys
+            .Where(productId => !existingProductIds.Contains(productId))
+            .ToArray();
+
+        foreach (var productId in removedProductIds)
+            state.Quantities.Remove(productId);
+
+        if (removedProductIds.Length > 0)
+        {
+            TempData["Error"] =
+                "One or more products are no longer available and were removed from your cart.";
+        }
+
+        if (state.Quantities.Count == 0)
+        {
+            CartSession.Clear(HttpContext.Session);
+            return View(new CartViewModel());
+        }
+
+        var items = productsFromDatabase
+            .Where(product => state.Quantities.ContainsKey(product.Id))
             .Select(product => new CartLineViewModel
             {
                 ProductId = product.Id,
@@ -60,7 +99,10 @@ public sealed class CartController : Controller
             })
             .ToList();
 
+        CartSession.Set(HttpContext.Session, state);
+
         var storeName = await _db.Stores
+            .AsNoTracking()
             .Where(store => store.Id == state.StoreId)
             .Select(store => store.StoreName)
             .SingleOrDefaultAsync(cancellationToken);
@@ -69,7 +111,7 @@ public sealed class CartController : Controller
         {
             StoreId = state.StoreId,
             StoreName = storeName ?? string.Empty,
-            Items = products
+            Items = items
         });
     }
 

@@ -7,4 +7,5 @@ public sealed class ProductCatalogItemViewModel
     public decimal Price { get; init; }
     public int StockQuantity { get; init; }
     public bool IsAvailable => StockQuantity > 0;
+    public bool IsArchived { get; init; }
 }

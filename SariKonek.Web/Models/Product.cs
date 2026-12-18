@@ -19,6 +19,8 @@ public class Product
     [Range(0, int.MaxValue)]
     public int StockQuantity { get; set; }
 
+    public bool IsArchived { get; set; } = false;
+
     public Store? Store { get; set; }
 
     public ICollection<OrderItem> OrderItems { get; set; } =

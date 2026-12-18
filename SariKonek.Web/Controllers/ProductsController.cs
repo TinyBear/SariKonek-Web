@@ -40,7 +40,7 @@ public sealed class ProductsController : Controller
 
         var query = _db.Products
             .AsNoTracking()
-            .Where(product => product.StoreId == storeId);
+            .Where(product => product.StoreId == storeId && !product.IsArchived);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -74,14 +74,16 @@ public sealed class ProductsController : Controller
         var products = await _db.Products
             .AsNoTracking()
             .Where(product => product.Store != null &&
-                              product.Store.OwnerId == owner.Id)
+                      product.Store.OwnerId == owner.Id &&
+                      !product.IsArchived)
             .OrderBy(product => product.Name)
             .Select(product => new ProductCatalogItemViewModel
             {
                 Id = product.Id,
                 Name = product.Name,
                 Price = product.Price,
-                StockQuantity = product.StockQuantity
+                StockQuantity = product.StockQuantity,
+                IsArchived = product.IsArchived
             })
             .ToListAsync(cancellationToken);
 
@@ -213,17 +215,58 @@ public sealed class ProductsController : Controller
         var user = await _users.GetUserAsync(User);
         if (user is null) return Challenge();
 
-        var result = await _inventory.DeleteProductAsync(
-            user.Id, id, cancellationToken);
+        var product = await _db.Products
+            .Include(p => p.Store)
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
-        if (!result.Succeeded)
+        if (product == null)
         {
-            TempData["Error"] = result.Error ?? "Product could not be deleted.";
+            return NotFound();
         }
-        else
+
+        // Verify that the signed-in owner owns this product's store.
+        if (product.Store is null || product.Store.OwnerId != user.Id)
         {
-            TempData["Success"] = "Product deleted.";
+            return Forbid();
         }
+
+        // Archive instead of deleting the product row.
+        product.IsArchived = true;
+
+        await _db.SaveChangesAsync();
+
+        TempData["SuccessMessage"] =
+            "Product archived successfully. Existing order history has been preserved.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [Authorize(Roles = "StoreOwner")]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Restore(Guid id)
+    {
+        var product = await _db.Products
+            .Include(p => p.Store)
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (product == null)
+        {
+            return NotFound();
+        }
+
+        if (product.Store is null ||
+            !Guid.TryParse(_users.GetUserId(User), out var ownerId) ||
+            product.Store.OwnerId != ownerId)
+        {
+            return Forbid();
+        }
+
+        product.IsArchived = false;
+
+        await _db.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "Product restored successfully.";
 
         return RedirectToAction(nameof(Index));
     }
