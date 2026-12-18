@@ -219,6 +219,105 @@ public async Task PlaceOrderAsync_WithNonPositiveQuantity_ReturnsFailure(int qua
 }
 
 [Test]
+public async Task PlaceOrderAsync_WithUnknownProduct_ReturnsFailureAndCreatesNoOrder()
+{
+    var customer = CreateCustomer();
+    var store = CreateStore(customer);
+    var product = CreateProduct(store, price: 15.00m, stock: 5);
+
+    await _dbContext.Users.AddAsync(customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+
+    var result = await service.PlaceOrderAsync(
+        customer.Id,
+        store.Id,
+        new[] { new OrderLineRequest(Guid.NewGuid(), 1) });
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(await _dbContext.Orders.CountAsync(), Is.Zero);
+
+    var unchangedProduct = await _dbContext.Products
+        .SingleAsync(p => p.Id == product.Id);
+
+    Assert.That(unchangedProduct.StockQuantity, Is.EqualTo(5));
+}
+
+[Test]
+public async Task PlaceOrderAsync_WithEmptyProductId_ReturnsFailure()
+{
+    var service = new OrderService(_dbContext);
+
+    var result = await service.PlaceOrderAsync(
+        Guid.NewGuid(),
+        Guid.NewGuid(),
+        new[] { new OrderLineRequest(Guid.Empty, 1) });
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(result.Error, Does.Contain("product"));
+    Assert.That(await _dbContext.Orders.CountAsync(), Is.Zero);
+}
+
+[Test]
+public async Task PlaceOrderAsync_WhenDuplicateQuantitiesOverflow_ReturnsFailure()
+{
+    var customer = CreateCustomer();
+    var store = CreateStore(customer);
+    var product = CreateProduct(store, price: 5.00m, stock: 10);
+
+    await _dbContext.Users.AddAsync(customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+
+    var result = await service.PlaceOrderAsync(
+        customer.Id,
+        store.Id,
+        new[]
+        {
+            new OrderLineRequest(product.Id, int.MaxValue),
+            new OrderLineRequest(product.Id, 1)
+        });
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(result.Error, Does.Contain("quantity"));
+    Assert.That(await _dbContext.Orders.CountAsync(), Is.Zero);
+}
+
+[Test]
+public async Task PlaceOrderAsync_WithUnknownCustomer_ReturnsFailureAndCreatesNoOrder()
+{
+    var customer = CreateCustomer();
+    var store = CreateStore(customer);
+    var product = CreateProduct(store, price: 15.00m, stock: 5);
+
+    await _dbContext.Users.AddAsync(customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+
+    var result = await service.PlaceOrderAsync(
+        Guid.NewGuid(), // unpersisted/unknown customer ID
+        store.Id,
+        new[] { new OrderLineRequest(product.Id, 1) });
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(await _dbContext.Orders.CountAsync(), Is.Zero);
+
+    var unchangedProduct = await _dbContext.Products
+        .SingleAsync(p => p.Id == product.Id);
+
+    Assert.That(unchangedProduct.StockQuantity, Is.EqualTo(5));
+}
+
+[Test]
 public async Task PlaceOrderAsync_WithInactiveStore_ReturnsFailureAndDoesNotCreateOrder()
 {
     var customer = CreateCustomer();
@@ -247,6 +346,38 @@ public async Task PlaceOrderAsync_WithInactiveStore_ReturnsFailureAndDoesNotCrea
     var unchangedProduct = await _dbContext.Products
         .SingleAsync(candidate => candidate.Id == product.Id);
     Assert.That(unchangedProduct.StockQuantity, Is.EqualTo(5));
+}
+
+[Test]
+public async Task PlaceOrderAsync_WithArchivedProduct_ReturnsFailureAndDoesNotDeductStock()
+{
+    var customer = CreateCustomer();
+    var store = CreateStore(customer);
+    var product = CreateProduct(store, price: 15.00m, stock: 5);
+
+    product.IsArchived = true;
+
+    await _dbContext.Users.AddAsync(customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+
+    var result = await service.PlaceOrderAsync(
+        customer.Id,
+        store.Id,
+        new[] { new OrderLineRequest(product.Id, 1) });
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(result.Error, Does.Contain("no longer available"));
+    Assert.That(await _dbContext.Orders.CountAsync(), Is.Zero);
+
+    var unchangedProduct = await _dbContext.Products
+        .SingleAsync(p => p.Id == product.Id);
+
+    Assert.That(unchangedProduct.StockQuantity, Is.EqualTo(5));
+    Assert.That(unchangedProduct.IsArchived, Is.True);
 }
 
 [Test]
@@ -280,6 +411,153 @@ public async Task PlaceOrderAsync_UsesCurrentDatabasePrice()
     Assert.That(order.Items.Single().UnitPrice, Is.EqualTo(12.50m));
 }
 
+[Test]
+public async Task UpdateStatusAsync_WhenOwnerAdvancesPendingToProcessing_Succeeds()
+{
+    var owner = CreateOwner();
+    var store = CreateStore(owner);
+    var customer = CreateCustomer();
+    var product = CreateProduct(store, price: 15.00m, stock: 5);
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            CustomerId = customer.Id,
+            StoreId = store.Id,
+            Status = OrderStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _dbContext.Users.AddRangeAsync(owner, customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.Orders.AddAsync(order);
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+
+    var result = await service.UpdateStatusAsync(
+        owner.Id,
+        order.Id,
+        OrderStatus.Processing);
+
+    Assert.That(result.Succeeded, Is.True);
+    var updatedOrder = await _dbContext.Orders
+        .SingleAsync(candidate => candidate.Id == order.Id);
+    Assert.That(updatedOrder.Status, Is.EqualTo(OrderStatus.Processing));
+}
+
+[Test]
+public async Task UpdateStatusAsync_WhenAnotherOwnerAttemptsUpdate_ReturnsFailure()
+{
+    var actualOwner = CreateOwner();
+    var otherOwner = CreateOwner();
+    var store = CreateStore(actualOwner);
+    var customer = CreateCustomer();
+    var product = CreateProduct(store, price: 15.00m, stock: 5);
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            CustomerId = customer.Id,
+            StoreId = store.Id,
+            Status = OrderStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _dbContext.Users.AddRangeAsync(actualOwner, otherOwner, customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.Orders.AddAsync(order);
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+
+    var result = await service.UpdateStatusAsync(
+        otherOwner.Id,
+        order.Id,
+        OrderStatus.Processing);
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(result.Error, Does.Contain("does not belong to this store"));
+
+    var unchangedOrder = await _dbContext.Orders
+        .SingleAsync(candidate => candidate.Id == order.Id);
+    Assert.That(unchangedOrder.Status, Is.EqualTo(OrderStatus.Pending));
+}
+
+[Test]
+public async Task UpdateStatusAsync_WhenTransitionSkipsAllowedState_ReturnsFailure()
+{
+    var owner = CreateOwner();
+    var store = CreateStore(owner);
+    var customer = CreateCustomer();
+    var product = CreateProduct(store, price: 15.00m, stock: 5);
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            CustomerId = customer.Id,
+            StoreId = store.Id,
+            Status = OrderStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _dbContext.Users.AddRangeAsync(owner, customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.Orders.AddAsync(order);
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+
+    var result = await service.UpdateStatusAsync(
+        owner.Id,
+        order.Id,
+        OrderStatus.Completed);
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(result.Error, Does.Contain("cannot move from Pending to Completed"));
+
+    var unchangedOrder = await _dbContext.Orders
+        .SingleAsync(candidate => candidate.Id == order.Id);
+    Assert.That(unchangedOrder.Status, Is.EqualTo(OrderStatus.Pending));
+}
+
+[Test]
+public async Task UpdateStatusAsync_WhenStatusValueIsUndefined_ReturnsFailure()
+{
+    var owner = CreateOwner();
+    var store = CreateStore(owner);
+    var customer = CreateCustomer();
+    var product = CreateProduct(store, price: 15.00m, stock: 5);
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            CustomerId = customer.Id,
+            StoreId = store.Id,
+            Status = OrderStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _dbContext.Users.AddRangeAsync(owner, customer);
+    await _dbContext.Stores.AddAsync(store);
+    await _dbContext.Products.AddAsync(product);
+    await _dbContext.Orders.AddAsync(order);
+    await _dbContext.SaveChangesAsync();
+
+    var service = new OrderService(_dbContext);
+
+    var result = await service.UpdateStatusAsync(
+        owner.Id,
+        order.Id,
+        (OrderStatus)99);
+
+    Assert.That(result.Succeeded, Is.False);
+    Assert.That(result.Error, Does.Contain("invalid"));
+
+    var unchangedOrder = await _dbContext.Orders
+        .SingleAsync(candidate => candidate.Id == order.Id);
+    Assert.That(unchangedOrder.Status, Is.EqualTo(OrderStatus.Pending));
+}
+
 private static ApplicationUser CreateCustomer()
     {
         var email = $"customer-{Guid.NewGuid():N}@example.test";
@@ -292,6 +570,21 @@ private static ApplicationUser CreateCustomer()
             Email = email,
             NormalizedEmail = email.ToUpperInvariant(),
             FullName = "Test Customer"
+        };
+    }
+
+    private static ApplicationUser CreateOwner()
+    {
+        var email = $"owner-{Guid.NewGuid():N}@example.test";
+
+        return new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = email,
+            NormalizedUserName = email.ToUpperInvariant(),
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+            FullName = "Test Owner"
         };
     }
 

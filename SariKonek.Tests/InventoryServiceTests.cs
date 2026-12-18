@@ -136,6 +136,59 @@ public sealed class InventoryServiceTests
     }
 
     [Test]
+    public async Task DeleteProductAsync_WhenProductAppearsInOrderHistory_ReturnsFailureAndKeepsProduct()
+    {
+        var owner = CreateOwner();
+        var store = CreateStore(owner);
+        var product = CreateProduct(store);
+
+        var customer = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = $"customer-{Guid.NewGuid():N}@example.test",
+            NormalizedUserName = $"customer-{Guid.NewGuid():N}@example.test".ToUpperInvariant(),
+            Email = $"customer-{Guid.NewGuid():N}@example.test",
+            NormalizedEmail = $"customer-{Guid.NewGuid():N}@example.test".ToUpperInvariant(),
+            FullName = "Test Customer"
+        };
+
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            CustomerId = customer.Id,
+            StoreId = store.Id,
+            Status = OrderStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var orderItem = new OrderItem
+        {
+            Id = Guid.NewGuid(),
+            OrderId = order.Id,
+            ProductId = product.Id,
+            Quantity = 2,
+            UnitPrice = product.Price
+        };
+
+        await _dbContext.Users.AddRangeAsync(owner, customer);
+        await _dbContext.Stores.AddAsync(store);
+        await _dbContext.Products.AddAsync(product);
+        await _dbContext.Orders.AddAsync(order);
+        await _dbContext.OrderItems.AddAsync(orderItem);
+        await _dbContext.SaveChangesAsync();
+
+        var service = new InventoryService(_dbContext);
+
+        var result = await service.DeleteProductAsync(
+            owner.Id,
+            product.Id);
+
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(await _dbContext.Products.CountAsync(), Is.EqualTo(1));
+        Assert.That(await _dbContext.OrderItems.CountAsync(), Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task CreateProductAsync_WithInvalidPrice_ReturnsFailure()
     {
         var service = new InventoryService(_dbContext);
@@ -149,6 +202,38 @@ public sealed class InventoryServiceTests
 
         Assert.That(result.Succeeded, Is.False);
         Assert.That(result.Error, Does.Contain("price"));
+    }
+
+    [Test]
+    public async Task CreateProductAsync_WithNegativeStock_ReturnsFailure()
+    {
+        var service = new InventoryService(_dbContext);
+
+        var result = await service.CreateProductAsync(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "Rice",
+            55.00m,
+            -1);
+
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(await _dbContext.Products.CountAsync(), Is.Zero);
+    }
+
+    [Test]
+    public async Task CreateProductAsync_WithBlankName_ReturnsFailure()
+    {
+        var service = new InventoryService(_dbContext);
+
+        var result = await service.CreateProductAsync(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            " ",
+            55.00m,
+            10);
+
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(await _dbContext.Products.CountAsync(), Is.Zero);
     }
 
     private static ApplicationUser CreateOwner()
