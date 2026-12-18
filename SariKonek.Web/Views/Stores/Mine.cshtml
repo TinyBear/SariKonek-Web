@@ -28,3 +28,30 @@
         </div>
     </div>
 </div>
+<div class="sk-card sk-card-body mt-4">
+    <div class="row g-4 align-items-center">
+        <div class="col-md-8">
+            <div class="sk-eyebrow">Store discovery</div>
+            <h2 class="sk-section-heading">Your store QR code</h2>
+            <p class="sk-muted">
+                Customers can scan this code or upload its image to open your active store's product catalog.
+                This QR code uses your store's permanent identifier.
+            </p>
+            <p class="small mb-3">
+                <span class="fw-semibold">QR Code Identifier:</span>
+                <code>@Model.QrCodeIdentifier</code>
+            </p>
+            <a class="btn sk-button-primary"
+               asp-controller="Stores" asp-action="QrCode" asp-route-download="true">
+                Download store QR code
+            </a>
+        </div>
+        <div class="col-md-4 text-center">
+            <img class="img-fluid sk-store-qr-image"
+                 src="@Url.Action("QrCode", "Stores")"
+                 alt="QR code for @Model.StoreName"
+                 loading="lazy" />
+            <p class="small sk-muted mt-2 mb-0">Print or display this code for customers.</p>
+        </div>
+    </div>
+</div>

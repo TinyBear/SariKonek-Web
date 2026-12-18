@@ -102,3 +102,12 @@ textarea.form-control { min-height: 110px; }
     html { scroll-behavior: auto; }
     *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+.sk-store-qr-image {
+    width: min(100%, 240px);
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    padding: .75rem;
+    background: #fff;
+    border: 1px solid var(--sk-border, #ead9cf);
+    border-radius: 1rem;
+}

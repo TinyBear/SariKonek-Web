@@ -53,6 +53,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
+builder.Services.AddSingleton<IStoreQrCodeService, StoreQrCodeService>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
