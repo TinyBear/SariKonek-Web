@@ -1,51 +1,146 @@
-@model CartViewModel
+
+@model SariKonek.Web.ViewModels.Cart.CartViewModel
 
 @{
-    ViewData["Title"] = "Cart";
+    ViewData["Title"] = "My cart";
 }
 
-<h2>Shopping Cart</h2>
+<div class="mb-4">
+    <div class="sk-eyebrow">Your selection</div>
+    <h1 class="sk-page-title">My cart</h1>
+    <p class="sk-page-subtitle">
+        Review quantities and totals before placing your order.
+    </p>
+</div>
 
 @if (Model.IsEmpty)
 {
-    <div class="alert alert-info">Your cart is empty.</div>
+    <div class="sk-empty">
+        <h2>Your cart is empty</h2>
+        <p>Explore a store and add products to get started.</p>
+        <a class="btn sk-button-primary"
+           asp-controller="Stores"
+           asp-action="Index">
+            Find a store
+        </a>
+    </div>
 }
 else
 {
-    <div class="card">
-        <div class="card-header">
-            <h5 class="card-title mb-0">@Model.StoreName</h5>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="sk-card sk-card-body">
+
+                <div class="d-flex justify-content-between gap-3 mb-3">
+                    <div>
+                        <div class="small sk-muted">Ordering from</div>
+                        <h2 class="h5 fw-bold mb-0">@Model.StoreName</h2>
+                    </div>
+
+                    <span class="sk-pill">
+                        @Model.Items.Count item line(s)
+                    </span>
+                </div>
+
+                @foreach (var item in Model.Items)
+                {
+                    <div class="sk-order-item">
+                        <div class="d-flex justify-content-between align-items-start gap-3">
+
+                            <div class="flex-grow-1">
+                                <div class="fw-bold">
+                                    @item.ProductName
+                                </div>
+
+                                <div class="small sk-muted">
+                                    ₱@item.UnitPrice.ToString("N2") each
+                                </div>
+
+                                <form asp-controller="Cart"
+                                      asp-action="UpdateQuantity"
+                                      method="post"
+                                      class="d-flex align-items-center gap-2 mt-2">
+
+                                    <input type="hidden"
+                                           name="productId"
+                                           value="@item.ProductId" />
+
+                                    <input type="number"
+                                           name="quantity"
+                                           value="@item.Quantity"
+                                           min="1"
+                                           max="@item.AvailableStock"
+                                           class="form-control"
+                                           style="width: 85px;"
+                                           required />
+
+                                    <button type="submit"
+                                            class="btn btn-outline-primary btn-sm">
+                                        Update
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-3">
+                                <strong>
+                                    ₱@item.LineTotal.ToString("N2")
+                                </strong>
+
+                                <form asp-controller="Cart"
+                                      asp-action="Remove"
+                                      method="post"
+                                      class="m-0">
+
+                                    <input type="hidden"
+                                           name="productId"
+                                           value="@item.ProductId" />
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-danger">
+                                        Remove
+                                    </button>
+                                </form>
+                            </div>
+
+                        </div>
+                    </div>
+                }
+
+            </div>
         </div>
-        <div class="card-body">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Product</th>
-                        <th>Unit Price</th>
-                        <th>Quantity</th>
-                        <th>Available Stock</th>
-                        <th>Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Items)
-                    {
-                        <tr>
-                            <td>@item.ProductName</td>
-                            <td>@item.UnitPrice.ToString("C")</td>
-                            <td>@item.Quantity</td>
-                            <td>@item.AvailableStock</td>
-                            <td>@item.LineTotal.ToString("C")</td>
-                        </tr>
-                    }
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <th colspan="4" class="text-end">Cart Total:</th>
-                        <th>@Model.Total.ToString("C")</th>
-                    </tr>
-                </tfoot>
-            </table>
+
+        <div class="col-lg-4">
+            <aside class="sk-card sk-card-body">
+                <h2 class="sk-section-heading mb-3">
+                    Order summary
+                </h2>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="sk-muted">Subtotal</span>
+                    <strong>₱@Model.Total.ToString("N2")</strong>
+                </div>
+
+                <div class="small sk-muted mb-3">
+                    Prices and stock are checked again by the server
+                    when the order is placed.
+                </div>
+
+                <form asp-controller="Cart"
+                      asp-action="Checkout"
+                      method="post">
+
+                    <button type="submit"
+                            class="btn sk-button-primary w-100">
+                        Place order
+                    </button>
+                </form>
+
+                <a class="btn btn-outline-secondary w-100 mt-2"
+                   asp-controller="Stores"
+                   asp-action="Index">
+                    Continue shopping
+                </a>
+            </aside>
         </div>
     </div>
 }

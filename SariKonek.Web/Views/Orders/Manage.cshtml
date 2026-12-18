@@ -1,74 +1,44 @@
-@model OrderDetailsViewModel
-
+@model SariKonek.Web.ViewModels.Orders.OrderDetailsViewModel
+@using SariKonek.Web.Models
 @{
-    ViewData["Title"] = $"Manage Order #{Model.Id}";
+    ViewData["Title"] = "Manage order";
 }
-
-<h2>Manage Order #@Model.Id</h2>
-
-<div class="card">
-    <div class="card-body">
-        <p><strong>Store:</strong> @Model.StoreName</p>
-        <p><strong>Date:</strong> @Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</p>
-        <p><strong>Status:</strong> @Model.Status</p>
-        <p><strong>Total:</strong> @Model.TotalAmount.ToString("C")</p>
+<div class="mb-4">
+    <a class="small text-decoration-none" asp-controller="Orders" asp-action="Incoming">← Back to incoming orders</a>
+    <div class="sk-eyebrow mt-3">Owner workspace</div>
+    <h1 class="sk-page-title">Manage order</h1>
+    <p class="sk-page-subtitle">@Model.StoreName · @Model.CreatedAt.ToLocalTime().ToString("MMMM d, yyyy h:mm tt")</p>
+</div>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="sk-card sk-card-body">
+            <h2 class="sk-section-heading mb-3">Ordered items</h2>
+            @foreach (var item in Model.Items)
+            {
+                <div class="sk-order-item">
+                    <div><div class="fw-bold">@item.ProductName</div><div class="small sk-muted">Quantity: @item.Quantity · ₱@item.UnitPrice.ToString("N2") each</div></div>
+                    <strong>₱@item.LineTotal.ToString("N2")</strong>
+                </div>
+            }
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <aside class="sk-card sk-card-body">
+            <h2 class="sk-section-heading mb-3">Order status</h2>
+            <p class="mb-3"><span class="sk-pill">@Model.Status</span></p>
+            <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
+                <input type="hidden" name="OrderId" value="@Model.Id" />
+                <label class="form-label sk-form-label" for="Status">Update status</label>
+                <select class="form-select mb-3" id="Status" name="Status">
+                    @foreach (OrderStatus status in Enum.GetValues(typeof(OrderStatus)))
+                    {
+                        <option value="@status" selected="@(status == Model.Status)">@status</option>
+                    }
+                </select>
+                <button type="submit" class="btn sk-button-primary w-100">Save status</button>
+            </form>
+            <hr />
+            <div class="d-flex justify-content-between"><span class="sk-muted">Order total</span><strong>₱@Model.TotalAmount.ToString("N2")</strong></div>
+        </aside>
     </div>
 </div>
-
-<h3 class="mt-4">Items</h3>
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Product</th>
-            <th>Quantity</th>
-            <th>Unit Price</th>
-            <th>Total</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model.Items)
-        {
-            <tr>
-                <td>@item.ProductName</td>
-                <td>@item.Quantity</td>
-                <td>@item.UnitPrice.ToString("C")</td>
-                <td>@item.LineTotal.ToString("C")</td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<h3 class="mt-4">Update Status</h3>
-
-<form asp-controller="Orders"
-      asp-action="UpdateStatus"
-      method="post">
-    @Html.AntiForgeryToken()
-    <input type="hidden" name="OrderId" value="@Model.Id" />
-    
-    <div class="mb-3">
-        <label class="form-label">New Status</label>
-        <select name="Status" class="form-select">
-            @foreach (var status in Enum.GetValues<OrderStatus>())
-            {
-                if (Model.Status == status)
-                {
-                    <option value="@status" selected>@status</option>
-                }
-                else
-                {
-                    <option value="@status">@status</option>
-                }
-            }
-        </select>
-        <span asp-validation-for="Status" class="text-danger"></span>
-    </div>
-
-    <button type="submit" class="btn btn-primary">Update Status</button>
-    <a asp-controller="Orders" asp-action="Incoming" class="btn btn-outline-secondary ms-2">Back</a>
-</form>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}

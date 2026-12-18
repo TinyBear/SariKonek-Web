@@ -1,46 +1,52 @@
-@model StoreDetailsViewModel
-
+@model SariKonek.Web.ViewModels.Stores.StoreDetailsViewModel
 @{
     ViewData["Title"] = Model.StoreName;
 }
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <a class="small text-decoration-none" asp-controller="Stores" asp-action="Index">← All stores</a>
+        <div class="sk-eyebrow mt-3">Store catalog</div>
+        <h1 class="sk-page-title">@Model.StoreName</h1>
+        <p class="sk-page-subtitle">@Model.Address</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-controller="Cart" asp-action="Index">View cart</a>
+</div>
 
-<h2>@Model.StoreName</h2>
-<p>@Model.Address</p>
-
-@if (Model.Products is null || Model.Products.Count == 0)
+@if (Model.Products.Count == 0)
 {
-    <div class="alert alert-info">This store has no products listed.</div>
+    <div class="sk-empty"><h2>No products listed</h2><p class="mb-0">This store has not added products yet.</p></div>
 }
 else
 {
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Product</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th>Status</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var product in Model.Products)
-            {
-                <tr>
-                    <td>@product.Name</td>
-                    <td>@product.Price.ToString("C")</td>
-                    <td>@product.StockQuantity</td>
-                    <td>
-                        @if (product.IsAvailable)
-                        {
-                            <span class="badge bg-success">In Stock</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-danger">Out of Stock</span>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="row g-3">
+        @foreach (var product in Model.Products)
+        {
+            <div class="col-6 col-md-4 col-xl-3">
+                <article class="sk-card sk-card-body">
+                    <div class="sk-product-mark mb-3" aria-hidden="true">
+                        @(product.Name.Length > 0 ? product.Name[..1].ToUpperInvariant() : "P")
+                    </div>
+                    <h2 class="h6 fw-bold">@product.Name</h2>
+                    <div class="fw-bold fs-5">₱@product.Price.ToString("N2")</div>
+                    <div class="small sk-muted mb-3">
+                        @if (product.IsAvailable) { <span>@product.StockQuantity in stock</span> }
+                        else { <span class="text-danger">Out of stock</span> }
+                    </div>
+                    @if (product.IsAvailable)
+                    {
+                        <form asp-controller="Cart" asp-action="Add" method="post">
+                            <input type="hidden" name="ProductId" value="@product.Id" />
+                            <input type="hidden" name="Quantity" value="1" />
+                            <input type="hidden" name="storeId" value="@Model.Id" />
+                            <button class="btn sk-button-primary btn-sm w-100" type="submit">Add to cart</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-secondary btn-sm w-100" disabled>Unavailable</button>
+                    }
+                </article>
+            </div>
+        }
+    </div>
 }

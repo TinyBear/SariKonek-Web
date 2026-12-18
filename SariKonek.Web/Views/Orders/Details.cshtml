@@ -1,47 +1,32 @@
-@model OrderDetailsViewModel
-
+@model SariKonek.Web.ViewModels.Orders.OrderDetailsViewModel
 @{
-    ViewData["Title"] = $"Order #{Model.Id}";
+    ViewData["Title"] = "Order details";
 }
-
-<h2>Order #@Model.Id</h2>
-
-<div class="card">
-    <div class="card-body">
-        <p><strong>Store:</strong> @Model.StoreName</p>
-        <p><strong>Date:</strong> @Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</p>
-        <p><strong>Status:</strong> @Model.Status</p>
-        <p><strong>Total:</strong> @Model.TotalAmount.ToString("C")</p>
-    </div>
+<div class="mb-4">
+    <a class="small text-decoration-none" asp-controller="Orders" asp-action="Index">← Back to orders</a>
+    <div class="sk-eyebrow mt-3">Order progress</div>
+    <h1 class="sk-page-title">Order details</h1>
+    <p class="sk-page-subtitle">@Model.StoreName · @Model.CreatedAt.ToLocalTime().ToString("MMMM d, yyyy h:mm tt")</p>
 </div>
-
-<h3 class="mt-4">Items</h3>
-
-@if (Model.Items is null || Model.Items.Count == 0)
-{
-    <div class="alert alert-info">This order has no items.</div>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Product</th>
-                <th>Quantity</th>
-                <th>Unit Price</th>
-                <th>Total</th>
-            </tr>
-        </thead>
-        <tbody>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="sk-card sk-card-body">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-3"><h2 class="sk-section-heading">Ordered items</h2><span class="sk-pill">@Model.Status</span></div>
             @foreach (var item in Model.Items)
             {
-                <tr>
-                    <td>@item.ProductName</td>
-                    <td>@item.Quantity</td>
-                    <td>@item.UnitPrice.ToString("C")</td>
-                    <td>@item.LineTotal.ToString("C")</td>
-                </tr>
+                <div class="sk-order-item">
+                    <div><div class="fw-bold">@item.ProductName</div><div class="small sk-muted">Quantity: @item.Quantity · ₱@item.UnitPrice.ToString("N2") each</div></div>
+                    <strong>₱@item.LineTotal.ToString("N2")</strong>
+                </div>
             }
-        </tbody>
-    </table>
-}
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <aside class="sk-card sk-card-body">
+            <h2 class="sk-section-heading mb-3">Summary</h2>
+            <div class="d-flex justify-content-between"><span class="sk-muted">Total</span><strong class="fs-4">₱@Model.TotalAmount.ToString("N2")</strong></div>
+            <hr />
+            <p class="small sk-muted mb-0">Payment and pickup arrangements follow the store's in-person process. Contact or visit the store as appropriate for pickup coordination.</p>
+        </aside>
+    </div>
+</div>

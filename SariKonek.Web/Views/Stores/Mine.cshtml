@@ -1,44 +1,30 @@
-@model OwnerDashboardViewModel
-
+@model SariKonek.Web.ViewModels.Owner.OwnerDashboardViewModel
 @{
-    ViewData["Title"] = "My Store";
+    ViewData["Title"] = "My store";
 }
-
-<h2>My Store</h2>
-
-<div class="card">
-    <div class="card-body">
-        <h5 class="card-title">@Model.StoreName</h5>
-        <p class="card-text">
-            <strong>Address:</strong> @Model.Address<br />
-            <strong>QR Code Identifier:</strong> @Model.QrCodeIdentifier
-        </p>
-    </div>
+<div class="mb-4">
+    <div class="sk-eyebrow">Owner workspace</div>
+    <h1 class="sk-page-title">@Model.StoreName</h1>
+    <p class="sk-page-subtitle">@Model.Address</p>
 </div>
-
-<div class="row mt-3">
-    <div class="col-md-4">
-        <div class="card text-center bg-primary text-white">
-            <div class="card-body">
-                <h5 class="card-title">Products</h5>
-                <p class="display-4">@Model.ProductCount</p>
-            </div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-4"><div class="sk-stat"><span class="small sk-muted">Products</span><strong class="sk-stat-value">@Model.ProductCount</strong></div></div>
+    <div class="col-sm-6 col-xl-4"><div class="sk-stat"><span class="small sk-muted">Pending orders</span><strong class="sk-stat-value">@Model.PendingOrderCount</strong></div></div>
+    <div class="col-sm-6 col-xl-4"><div class="sk-stat"><span class="small sk-muted">Completed orders</span><strong class="sk-stat-value">@Model.CompletedOrderCount</strong></div></div>
+</div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="sk-card sk-card-body">
+            <h2 class="sk-section-heading">Inventory</h2>
+            <p class="sk-muted">Add products, update prices and quantities, or remove discontinued items.</p>
+            <a class="btn sk-button-primary" asp-controller="Products" asp-action="Index">Manage inventory</a>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card text-center bg-info text-white">
-            <div class="card-body">
-                <h5 class="card-title">Pending Orders</h5>
-                <p class="display-4">@Model.PendingOrderCount</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card text-center bg-success text-white">
-            <div class="card-body">
-                <h5 class="card-title">Completed Orders</h5>
-                <p class="display-4">@Model.CompletedOrderCount</p>
-            </div>
+    <div class="col-md-6">
+        <div class="sk-card sk-card-body">
+            <h2 class="sk-section-heading">Incoming orders</h2>
+            <p class="sk-muted">Review customer orders and update their progress.</p>
+            <a class="btn sk-button-primary" asp-controller="Orders" asp-action="Incoming">View orders</a>
         </div>
     </div>
 </div>
