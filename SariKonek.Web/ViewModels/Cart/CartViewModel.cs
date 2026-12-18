@@ -1,5 +1,7 @@
 namespace SariKonek.Web.ViewModels.Cart;
 
+using System.Linq;
+
 public sealed class CartViewModel
 {
     public Guid StoreId { get; init; }
@@ -8,4 +10,6 @@ public sealed class CartViewModel
         = Array.Empty<CartLineViewModel>();
     public decimal Total => Items.Sum(item => item.LineTotal);
     public bool IsEmpty => Items.Count == 0;
+    public bool CanCheckout =>
+        !IsEmpty && Items.All(item => item.Quantity <= item.AvailableStock);
 }
