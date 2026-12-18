@@ -228,6 +228,63 @@ public class AccountController : Controller
             : RedirectToAction("CustomerAccess", "Home");
     }
 
+    [HttpGet]
+    [Authorize]
+    public async Task<IActionResult> Profile()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+
+        return View(new ProfileViewModel
+        {
+            FullName = user.FullName,
+            Email = user.Email ?? string.Empty
+        });
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Profile(ProfileViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+
+        var email = model.Email.Trim();
+        var existing = await _userManager.FindByEmailAsync(email);
+
+        if (existing is not null && existing.Id != user.Id)
+        {
+            ModelState.AddModelError(
+                nameof(model.Email), "That email address is already in use.");
+            return View(model);
+        }
+
+        user.FullName = model.FullName.Trim();
+
+        if (!string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
+        {
+            user.Email = email;
+            user.UserName = email;
+            user.NormalizedEmail = _userManager.NormalizeEmail(email);
+            user.NormalizedUserName = _userManager.NormalizeName(email);
+        }
+
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+
+            return View(model);
+        }
+
+        TempData["Success"] = "Profile updated.";
+        return RedirectToAction(nameof(Profile));
+    }
+
     [HttpPost]
     [Authorize]
     [ValidateAntiForgeryToken]

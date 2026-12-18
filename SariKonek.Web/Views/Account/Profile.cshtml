@@ -1,0 +1,48 @@
+@model ProfileViewModel
+
+@{
+    ViewData["Title"] = "Profile";
+}
+
+<h2>Profile</h2>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-controller="Account"
+              asp-action="Profile"
+              method="post"
+              asp-antiforgery="false"
+              class="auth-form">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+
+            <div class="auth-field">
+                <label asp-for="FullName"></label>
+                <div class="input-shell">
+                    <input asp-for="FullName" type="text" />
+                </div>
+                <span asp-validation-for="FullName" class="field-validation"></span>
+            </div>
+
+            <div class="auth-field">
+                <label asp-for="Email"></label>
+                <div class="input-shell">
+                    <input asp-for="Email" type="email" />
+                </div>
+                <span asp-validation-for="Email" class="field-validation"></span>
+            </div>
+
+            <button type="submit" class="auth-primary-button">Update Profile</button>
+        </form>
+
+        @if (TempData["Success"] is string successMessage)
+        {
+            <div class="alert alert-success mt-3">@successMessage</div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

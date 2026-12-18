@@ -183,4 +183,66 @@ public sealed class OrderService : IOrderService
             throw;
         }
     }
+
+    public async Task<ServiceResult<bool>> UpdateStatusAsync(
+        Guid ownerId,
+        Guid orderId,
+        OrderStatus newStatus,
+        CancellationToken cancellationToken = default)
+    {
+        if (ownerId == Guid.Empty || orderId == Guid.Empty)
+            return ServiceResult<bool>.Failure("A valid owner and order are required.");
+
+        if (!Enum.IsDefined(newStatus))
+            return ServiceResult<bool>.Failure("The selected order status is invalid.");
+
+        await using var transaction =
+            await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
+
+        try
+        {
+            var order = await _dbContext.Orders
+                .Include(candidate => candidate.Store)
+                .SingleOrDefaultAsync(
+                    candidate => candidate.Id == orderId,
+                    cancellationToken);
+
+            if (order?.Store is null || order.Store.OwnerId != ownerId)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return ServiceResult<bool>.Failure(
+                    "The order was not found or does not belong to this store.");
+            }
+
+            var allowed = order.Status switch
+            {
+                OrderStatus.Pending =>
+                    newStatus is OrderStatus.Processing or OrderStatus.Cancelled,
+                OrderStatus.Processing =>
+                    newStatus is OrderStatus.ReadyForPickup or OrderStatus.Cancelled,
+                OrderStatus.ReadyForPickup =>
+                    newStatus is OrderStatus.Completed,
+                _ => false
+            };
+
+            if (!allowed)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return ServiceResult<bool>.Failure(
+                    $"The order cannot move from {order.Status} to {newStatus}.");
+            }
+
+            order.Status = newStatus;
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return ServiceResult<bool>.Success(true);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
 }
