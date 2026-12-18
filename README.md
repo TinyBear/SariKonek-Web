@@ -22,6 +22,13 @@ SariKonek is a web-based application designed to connect customers with local st
 - **Customer:** Discover stores, browse products, manage shopping carts, and place orders.
 - **Store Owner:** Manage store information, products, inventory, and incoming orders.
 
+## Store QR Code Workflow
+
+- Store owners can display and download a QR code generated from their store's permanent QR identifier.
+- Customers can open the QR scanning page and scan using a supported browser camera.
+- Customers can also upload an image containing a SariKonek store QR code or enter the store identifier manually.
+- A valid code resolves to an active store and redirects authenticated customers to that store's product catalog.
+
 ## Architecture
 
 The application follows the Model-View-Controller (MVC) architectural pattern.

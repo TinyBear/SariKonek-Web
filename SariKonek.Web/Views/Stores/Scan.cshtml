@@ -1,0 +1,190 @@
+@{
+    ViewData["Title"] = "Scan a store QR code";
+}
+
+<div class="mb-4">
+    <div class="sk-eyebrow">Find a neighborhood store</div>
+    <h1 class="sk-page-title">Scan a store QR code</h1>
+    <p class="sk-page-subtitle">
+        Use your camera, upload a QR image, or enter the store code to open its product catalog.
+    </p>
+</div>
+
+<div class="row g-4 align-items-start">
+    <div class="col-lg-7">
+        <section class="sk-card sk-card-body h-100" aria-labelledby="camera-heading">
+            <h2 id="camera-heading" class="sk-section-heading">Scan with your camera</h2>
+            <p class="sk-muted">Allow camera access when your browser asks for permission.</p>
+            <div id="qr-reader" class="sk-qr-reader mb-3" aria-label="QR camera scanner"></div>
+            <div class="d-flex flex-wrap gap-2">
+                <button id="start-camera" type="button" class="btn sk-button-primary">Start camera</button>
+                <button id="stop-camera" type="button" class="btn btn-outline-secondary" disabled>Stop camera</button>
+            </div>
+            <p id="camera-status" class="small sk-muted mt-3 mb-0" role="status" aria-live="polite">
+                Camera is not running.
+            </p>
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="sk-card sk-card-body mb-4" aria-labelledby="upload-heading">
+            <h2 id="upload-heading" class="sk-section-heading">Upload a QR code image</h2>
+            <p class="sk-muted">Choose a clear PNG, JPG, or other browser-supported image containing the store QR code.</p>
+            <label for="qr-image" class="form-label fw-semibold">QR code image</label>
+            <input id="qr-image" class="form-control" type="file" accept="image/*" />
+            <p id="upload-status" class="small sk-muted mt-3 mb-0" role="status" aria-live="polite">
+                No image selected.
+            </p>
+        </section>
+
+        <section class="sk-card sk-card-body" aria-labelledby="manual-heading">
+            <h2 id="manual-heading" class="sk-section-heading">Enter a store code</h2>
+            <p class="sk-muted">Use the QR Code Identifier printed by the store owner if scanning is unavailable.</p>
+            <form asp-controller="Stores" asp-action="ResolveQr" method="get">
+                <label for="identifier" class="form-label fw-semibold">Store QR identifier</label>
+                <input id="identifier" name="identifier" class="form-control mb-3"
+                       type="text" maxlength="64" required autocomplete="off"
+                       placeholder="Enter the store code" />
+                <button type="submit" class="btn sk-button-primary w-100">Open store catalog</button>
+            </form>
+        </section>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .sk-qr-reader {
+            width: 100%;
+            max-width: 640px;
+            min-height: 260px;
+            overflow: hidden;
+            border: 1px dashed var(--sk-border, #ead9cf);
+            border-radius: 1rem;
+            background: #fffaf6;
+        }
+
+        .sk-qr-reader video {
+            border-radius: .75rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" crossorigin="anonymous"></script>
+    <script>
+        (() => {
+            const readerElement = document.getElementById("qr-reader");
+            const startButton = document.getElementById("start-camera");
+            const stopButton = document.getElementById("stop-camera");
+            const cameraStatus = document.getElementById("camera-status");
+            const imageInput = document.getElementById("qr-image");
+            const uploadStatus = document.getElementById("upload-status");
+            const resolvePath = new URL(
+                "@Url.Action("ResolveQr", "Stores")",
+                window.location.origin
+            ).pathname;
+
+            let cameraScanner = null;
+            let cameraRunning = false;
+
+            function openDecodedStore(decodedText, statusElement) {
+                try {
+                    const decodedUrl = new URL(decodedText);
+                    const identifier = decodedUrl.searchParams.get("identifier");
+
+                    // Accept only this application's QR resolver URL. Never navigate to
+                    // arbitrary content decoded from a user-selected image.
+                    if (decodedUrl.origin !== window.location.origin ||
+                        decodedUrl.pathname !== resolvePath ||
+                        !identifier || identifier.length > 64) {
+                        throw new Error("This image is not a valid SariKonek store QR code.");
+                    }
+
+                    statusElement.textContent = "Store found. Opening its product catalog…";
+                    window.location.assign(decodedUrl.href);
+                } catch (error) {
+                    statusElement.textContent = error.message || "The QR code could not be read.";
+                }
+            }
+
+            async function stopCamera() {
+                if (cameraScanner && cameraRunning) {
+                    await cameraScanner.stop();
+                    cameraRunning = false;
+                }
+                if (cameraScanner) {
+                    await cameraScanner.clear();
+                    cameraScanner = null;
+                }
+                startButton.disabled = false;
+                stopButton.disabled = true;
+                cameraStatus.textContent = "Camera is not running.";
+            }
+
+            startButton.addEventListener("click", async () => {
+                if (typeof Html5Qrcode === "undefined") {
+                    cameraStatus.textContent = "The QR scanning library could not load. Use image upload or manual entry.";
+                    return;
+                }
+
+                try {
+                    cameraScanner = new Html5Qrcode("qr-reader");
+                    await cameraScanner.start(
+                        { facingMode: "environment" },
+                        { fps: 10, qrbox: { width: 250, height: 250 } },
+                        (decodedText) => {
+                            openDecodedStore(decodedText, cameraStatus);
+                            stopCamera().catch(() => {});
+                        },
+                        () => { /* No QR found in this frame; continue scanning. */ }
+                    );
+                    cameraRunning = true;
+                    startButton.disabled = true;
+                    stopButton.disabled = false;
+                    cameraStatus.textContent = "Camera is active. Point it at a SariKonek store QR code.";
+                } catch (error) {
+                    cameraStatus.textContent = error.message || "Camera access failed. Check browser permissions or use another option.";
+                    await stopCamera().catch(() => {});
+                }
+            });
+
+            stopButton.addEventListener("click", () => {
+                stopCamera().catch((error) => {
+                    cameraStatus.textContent = error.message || "The camera could not be stopped.";
+                });
+            });
+
+            imageInput.addEventListener("change", async () => {
+                const imageFile = imageInput.files && imageInput.files[0];
+                if (!imageFile) {
+                    uploadStatus.textContent = "No image selected.";
+                    return;
+                }
+
+                if (typeof Html5Qrcode === "undefined") {
+                    uploadStatus.textContent = "The QR scanning library could not load. Use manual code entry.";
+                    return;
+                }
+
+                uploadStatus.textContent = "Reading the selected image…";
+                await stopCamera().catch(() => {});
+                const fileScanner = new Html5Qrcode("qr-reader");
+
+                try {
+                    const decodedText = await fileScanner.scanFile(imageFile, true);
+                    openDecodedStore(decodedText, uploadStatus);
+                } catch (error) {
+                    uploadStatus.textContent = error.message || "No readable QR code was found in this image.";
+                } finally {
+                    await fileScanner.clear().catch(() => {});
+                }
+            });
+
+            window.addEventListener("pagehide", () => {
+                if (cameraScanner && cameraRunning) {
+                    cameraScanner.stop().catch(() => {});
+                }
+            });
+        })();
+    </script>
+}

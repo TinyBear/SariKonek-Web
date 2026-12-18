@@ -7,6 +7,7 @@ using SariKonek.Web.Models;
 using SariKonek.Web.ViewModels.Owner;
 using SariKonek.Web.ViewModels.Products;
 using SariKonek.Web.ViewModels.Stores;
+using SariKonek.Web.Services;
 
 namespace SariKonek.Web.Controllers;
 
@@ -14,13 +15,16 @@ public sealed class StoresController : Controller
 {
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _users;
+    private readonly IStoreQrCodeService _qrCodeService;
 
     public StoresController(
         ApplicationDbContext db,
-        UserManager<ApplicationUser> users)
+        UserManager<ApplicationUser> users,
+        IStoreQrCodeService qrCodeService)
     {
         _db = db;
         _users = users;
+        _qrCodeService = qrCodeService;
     }
 
     [AllowAnonymous]
@@ -99,5 +103,84 @@ public sealed class StoresController : Controller
             .SingleOrDefaultAsync(cancellationToken);
 
         return dashboard is null ? NotFound("No store is linked to this owner.") : View(dashboard);
+    }
+
+    [Authorize(Roles = "StoreOwner")]
+    [HttpGet]
+    public async Task<IActionResult> QrCode(
+        bool download = false,
+        CancellationToken cancellationToken = default)
+    {
+        var owner = await _users.GetUserAsync(User);
+        if (owner is null) return Challenge();
+
+        var store = await _db.Stores
+            .AsNoTracking()
+            .Where(candidate => candidate.OwnerId == owner.Id && candidate.IsActive)
+            .Select(candidate => new
+            {
+                candidate.Id,
+                candidate.QRCodeIdentifier
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (store is null) return NotFound("No active store is linked to this owner.");
+
+        var destinationUrl = Url.Action(
+            action: nameof(ResolveQr),
+            controller: "Stores",
+            values: new { identifier = store.QRCodeIdentifier },
+            protocol: Request.Scheme);
+
+        if (string.IsNullOrWhiteSpace(destinationUrl))
+        {
+            return Problem("The store QR destination URL could not be generated.");
+        }
+
+        var pngBytes = _qrCodeService.GeneratePng(destinationUrl);
+        var fileName = $"sarikonek-store-{store.Id:N}-qr.png";
+
+        // The dashboard <img> request must be inline; the download link requests attachment.
+        return download
+            ? File(pngBytes, "image/png", fileName)
+            : File(pngBytes, "image/png");
+    }
+
+    [Authorize(Roles = "Customer")]
+    [HttpGet]
+    public IActionResult Scan()
+    {
+        return View();
+    }
+
+    [Authorize(Roles = "Customer")]
+    [HttpGet]
+    public async Task<IActionResult> ResolveQr(
+        string? identifier,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            return BadRequest("A store QR identifier is required.");
+        }
+
+        var normalizedIdentifier = identifier.Trim();
+
+        var storeId = await _db.Stores
+            .AsNoTracking()
+            .Where(store => store.IsActive &&
+                            store.QRCodeIdentifier == normalizedIdentifier)
+            .Select(store => (Guid?)store.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (storeId is null)
+        {
+            return NotFound("The QR code does not match an active SariKonek store.");
+        }
+
+        return RedirectToAction(
+            actionName: "Catalog",
+            controllerName: "Products",
+            routeValues: new { storeId = storeId.Value });
     }
 }
